@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Ali Network Center Enterprise"
+version = "1.0.0"
+id = "artifacts/ance"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21400
+
+[services.development]
+run = "pnpm --filter @workspace/ance run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ance", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/ance/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21400"
+BASE_PATH = "/"

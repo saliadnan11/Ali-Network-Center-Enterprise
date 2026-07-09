@@ -3,13 +3,41 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ANCE - Ali Network Center Enterprise API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: Dashboard
+    description: Dashboard KPI and activity endpoints.
+  - name: Devices
+    description: Network device management.
+  - name: Alerts
+    description: Alert management.
+  - name: AuditLogs
+    description: Audit log entries.
+  - name: Security
+    description: SOC and security operations.
+  - name: IPAM
+    description: IP Address Management.
+  - name: Tickets
+    description: Help desk ticket management.
+  - name: Assets
+    description: Asset and inventory management.
+  - name: SSH
+    description: SSH session management.
+  - name: Users
+    description: User management.
+  - name: Profile
+    description: Current user profile.
+  - name: Settings
+    description: Platform settings.
+  - name: Reports
+    description: Reports and historical performance.
 paths:
   /healthz:
     get:
@@ -24,7 +52,1047 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileTokenExchangeRequest'
+      responses:
+        '200':
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokenExchangeSuccess'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Token did not contain usable claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Token exchange failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        '200':
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+
+  # Dashboard
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [Dashboard]
+      summary: Get dashboard KPI stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+  /dashboard/activity:
+    get:
+      operationId: getDashboardActivity
+      tags: [Dashboard]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+  /dashboard/traffic:
+    get:
+      operationId: getDashboardTraffic
+      tags: [Dashboard]
+      summary: Get network traffic chart data
+      responses:
+        "200":
+          description: Traffic data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrafficPoint"
+
+  # Devices
+  /devices:
+    get:
+      operationId: listDevices
+      tags: [Devices]
+      summary: List all devices
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [online, offline, warning, unknown]
+        - name: vendor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+    post:
+      operationId: createDevice
+      tags: [Devices]
+      summary: Create a new device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceInput"
+      responses:
+        "201":
+          description: Device created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+  /devices/{id}:
+    get:
+      operationId: getDevice
+      tags: [Devices]
+      summary: Get a device by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Device detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "404":
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      operationId: updateDevice
+      tags: [Devices]
+      summary: Update a device
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceUpdate"
+      responses:
+        "200":
+          description: Device updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+    delete:
+      operationId: deleteDevice
+      tags: [Devices]
+      summary: Delete a device
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Device deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+  /devices/{id}/health:
+    get:
+      operationId: getDeviceHealth
+      tags: [Devices]
+      summary: Get device health score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Device health score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceHealth"
+
+  # Alerts
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [Alerts]
+      summary: List all alerts
+      parameters:
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [critical, high, medium, low, info]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, acknowledged, resolved]
+      responses:
+        "200":
+          description: Alert list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+    post:
+      operationId: createAlert
+      tags: [Alerts]
+      summary: Create an alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "201":
+          description: Alert created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+  /alerts/{id}:
+    get:
+      operationId: getAlert
+      tags: [Alerts]
+      summary: Get an alert by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+    patch:
+      operationId: updateAlert
+      tags: [Alerts]
+      summary: Acknowledge or resolve an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertUpdate"
+      responses:
+        "200":
+          description: Alert updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+    delete:
+      operationId: deleteAlert
+      tags: [Alerts]
+      summary: Delete an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+
+  # Audit Logs
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [AuditLogs]
+      summary: List audit log entries
+      parameters:
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Audit log list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
+  # Security
+  /security/score:
+    get:
+      operationId: getSecurityScore
+      tags: [Security]
+      summary: Get overall security score
+      responses:
+        "200":
+          description: Security score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityScore"
+  /security/events:
+    get:
+      operationId: listSecurityEvents
+      tags: [Security]
+      summary: List security events
+      parameters:
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Security event list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityEvent"
+
+  # IPAM
+  /ipam/subnets:
+    get:
+      operationId: listSubnets
+      tags: [IPAM]
+      summary: List subnets
+      responses:
+        "200":
+          description: Subnet list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subnet"
+    post:
+      operationId: createSubnet
+      tags: [IPAM]
+      summary: Create a subnet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubnetInput"
+      responses:
+        "201":
+          description: Subnet created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subnet"
+  /ipam/subnets/{id}:
+    patch:
+      operationId: updateSubnet
+      tags: [IPAM]
+      summary: Update a subnet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubnetUpdate"
+      responses:
+        "200":
+          description: Subnet updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subnet"
+    delete:
+      operationId: deleteSubnet
+      tags: [IPAM]
+      summary: Delete a subnet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subnet deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+  /ipam/ip-addresses:
+    get:
+      operationId: listIpAddresses
+      tags: [IPAM]
+      summary: List IP addresses
+      parameters:
+        - name: subnetId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [available, assigned, reserved, deprecated]
+      responses:
+        "200":
+          description: IP address list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IpAddress"
+    post:
+      operationId: createIpAddress
+      tags: [IPAM]
+      summary: Create an IP address record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IpAddressInput"
+      responses:
+        "201":
+          description: IP address created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IpAddress"
+  /ipam/ip-addresses/{id}:
+    patch:
+      operationId: updateIpAddress
+      tags: [IPAM]
+      summary: Update an IP address record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IpAddressUpdate"
+      responses:
+        "200":
+          description: IP address updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IpAddress"
+    delete:
+      operationId: deleteIpAddress
+      tags: [IPAM]
+      summary: Delete an IP address record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: IP address deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+
+  # Help Desk Tickets
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [Tickets]
+      summary: List help desk tickets
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, in_progress, resolved, closed]
+        - name: priority
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [critical, high, medium, low]
+      responses:
+        "200":
+          description: Ticket list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+    post:
+      operationId: createTicket
+      tags: [Tickets]
+      summary: Create a help desk ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketInput"
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      tags: [Tickets]
+      summary: Get a ticket by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ticket detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+    patch:
+      operationId: updateTicket
+      tags: [Tickets]
+      summary: Update a ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketUpdate"
+      responses:
+        "200":
+          description: Ticket updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+    delete:
+      operationId: deleteTicket
+      tags: [Tickets]
+      summary: Delete a ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ticket deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+
+  # Assets
+  /assets:
+    get:
+      operationId: listAssets
+      tags: [Assets]
+      summary: List assets
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+    post:
+      operationId: createAsset
+      tags: [Assets]
+      summary: Create an asset record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetInput"
+      responses:
+        "201":
+          description: Asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+  /assets/{id}:
+    get:
+      operationId: getAsset
+      tags: [Assets]
+      summary: Get an asset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+    patch:
+      operationId: updateAsset
+      tags: [Assets]
+      summary: Update an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetUpdate"
+      responses:
+        "200":
+          description: Asset updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+    delete:
+      operationId: deleteAsset
+      tags: [Assets]
+      summary: Delete an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+
+  # SSH Sessions
+  /ssh/sessions:
+    get:
+      operationId: listSshSessions
+      tags: [SSH]
+      summary: List SSH sessions
+      responses:
+        "200":
+          description: SSH session list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SshSession"
+    post:
+      operationId: createSshSession
+      tags: [SSH]
+      summary: Create an SSH session record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SshSessionInput"
+      responses:
+        "201":
+          description: SSH session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SshSession"
+  /ssh/sessions/{id}:
+    delete:
+      operationId: deleteSshSession
+      tags: [SSH]
+      summary: Terminate an SSH session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: SSH session terminated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSuccess"
+
+  # Users
+  /users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      summary: List users
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserRecord"
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      tags: [Users]
+      summary: Update a user record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserRecord"
+
+  # Profile
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [Profile]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Profile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateProfile
+      tags: [Profile]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileUpdate"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  # Settings
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [Settings]
+      summary: Get platform settings
+      responses:
+        "200":
+          description: Settings data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+    patch:
+      operationId: updateSettings
+      tags: [Settings]
+      summary: Update platform settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlatformSettingsUpdate"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+
+  # Reports
+  /reports/performance:
+    get:
+      operationId: getPerformanceReport
+      tags: [Reports]
+      summary: Get historical performance data
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d, 90d]
+            default: 24h
+      responses:
+        "200":
+          description: Performance report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerformanceReport"
+  /reports/summary:
+    get:
+      operationId: getReportSummary
+      tags: [Reports]
+      summary: Get summary metrics for reporting
+      responses:
+        "200":
+          description: Report summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSummary"
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — Bearer <sid>.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +1102,935 @@ components:
       required:
         - status
 
+    # Auth schemas
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    # Common
+    DeleteSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    # Dashboard
+    DashboardStats:
+      type: object
+      required: [devicesOnline, devicesOffline, devicesWarning, activeAlerts, criticalAlerts, cpuUsage, ramUsage, networkIn, networkOut, securityScore, healthScore, activeUsers, openTickets]
+      properties:
+        devicesOnline:
+          type: integer
+        devicesOffline:
+          type: integer
+        devicesWarning:
+          type: integer
+        activeAlerts:
+          type: integer
+        criticalAlerts:
+          type: integer
+        cpuUsage:
+          type: number
+        ramUsage:
+          type: number
+        networkIn:
+          type: number
+        networkOut:
+          type: number
+        securityScore:
+          type: integer
+        healthScore:
+          type: number
+        activeUsers:
+          type: integer
+        openTickets:
+          type: integer
+    ActivityItem:
+      type: object
+      required: [id, type, message, createdAt, severity]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        severity:
+          type: string
+          enum: [info, warning, critical, success]
+        deviceName:
+          type: [string, 'null']
+        userName:
+          type: [string, 'null']
+    TrafficPoint:
+      type: object
+      required: [time, inbound, outbound]
+      properties:
+        time:
+          type: string
+        inbound:
+          type: number
+        outbound:
+          type: number
+
+    # Devices
+    Device:
+      type: object
+      required: [id, hostname, ipAddress, status, vendor, model, os, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        hostname:
+          type: string
+        ipAddress:
+          type: string
+        macAddress:
+          type: [string, 'null']
+        vendor:
+          type: string
+          enum: [cisco, fortinet, paloalto, juniper, mikrotik, linux, windows, vmware, hyperv, other]
+        model:
+          type: [string, 'null']
+        serialNumber:
+          type: [string, 'null']
+        os:
+          type: string
+        firmwareVersion:
+          type: [string, 'null']
+        location:
+          type: [string, 'null']
+        rack:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [online, offline, warning, unknown]
+        notes:
+          type: [string, 'null']
+        cpuUsage:
+          type: ["number", "null"]
+        ramUsage:
+          type: ["number", "null"]
+        uptime:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DeviceInput:
+      type: object
+      required: [hostname, ipAddress, vendor, os, status]
+      properties:
+        hostname:
+          type: string
+          minLength: 1
+        ipAddress:
+          type: string
+        macAddress:
+          type: string
+        vendor:
+          type: string
+          enum: [cisco, fortinet, paloalto, juniper, mikrotik, linux, windows, vmware, hyperv, other]
+        model:
+          type: string
+        serialNumber:
+          type: string
+        os:
+          type: string
+        firmwareVersion:
+          type: string
+        location:
+          type: string
+        rack:
+          type: string
+        status:
+          type: string
+          enum: [online, offline, warning, unknown]
+        notes:
+          type: string
+    DeviceUpdate:
+      type: object
+      properties:
+        hostname:
+          type: string
+        ipAddress:
+          type: string
+        macAddress:
+          type: string
+        vendor:
+          type: string
+          enum: [cisco, fortinet, paloalto, juniper, mikrotik, linux, windows, vmware, hyperv, other]
+        model:
+          type: string
+        serialNumber:
+          type: string
+        os:
+          type: string
+        firmwareVersion:
+          type: string
+        location:
+          type: string
+        rack:
+          type: string
+        status:
+          type: string
+          enum: [online, offline, warning, unknown]
+        notes:
+          type: string
+        cpuUsage:
+          type: number
+        ramUsage:
+          type: number
+    DeviceHealth:
+      type: object
+      required: [deviceId, score, cpu, ram, uptime, errors, fanStatus, powerStatus]
+      properties:
+        deviceId:
+          type: string
+        score:
+          type: integer
+        cpu:
+          type: number
+        ram:
+          type: number
+        uptime:
+          type: string
+        errors:
+          type: integer
+        fanStatus:
+          type: string
+          enum: [ok, warning, critical, unknown]
+        powerStatus:
+          type: string
+          enum: [ok, warning, critical, unknown]
+        temperature:
+          type: ["number", "null"]
+
+    # Alerts
+    Alert:
+      type: object
+      required: [id, title, message, severity, status, source, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        status:
+          type: string
+          enum: [active, acknowledged, resolved]
+        source:
+          type: string
+        deviceId:
+          type: [string, 'null']
+        deviceName:
+          type: [string, 'null']
+        acknowledgedBy:
+          type: [string, 'null']
+        resolvedBy:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AlertInput:
+      type: object
+      required: [title, message, severity, source]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        message:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        source:
+          type: string
+        deviceId:
+          type: string
+    AlertUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, acknowledged, resolved]
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+
+    # Audit Logs
+    AuditLog:
+      type: object
+      required: [id, action, userId, userEmail, ipAddress, createdAt]
+      properties:
+        id:
+          type: string
+        action:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: [string, 'null']
+        userName:
+          type: [string, 'null']
+        resourceType:
+          type: [string, 'null']
+        resourceId:
+          type: [string, 'null']
+        ipAddress:
+          type: [string, 'null']
+        details:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+
+    # Security
+    SecurityScore:
+      type: object
+      required: [score, maxScore, grade, issues, lastUpdated]
+      properties:
+        score:
+          type: integer
+        maxScore:
+          type: integer
+        grade:
+          type: string
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityIssue"
+        lastUpdated:
+          type: string
+          format: date-time
+    SecurityIssue:
+      type: object
+      required: [id, title, severity, impact, category]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        impact:
+          type: integer
+        category:
+          type: string
+        deviceCount:
+          type: ["integer", "null"]
+    SecurityEvent:
+      type: object
+      required: [id, type, source, destination, severity, timestamp]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        source:
+          type: string
+        destination:
+          type: [string, 'null']
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        description:
+          type: [string, 'null']
+        blocked:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+
+    # IPAM
+    Subnet:
+      type: object
+      required: [id, cidr, name, vlan, description, usedCount, totalCount, createdAt]
+      properties:
+        id:
+          type: string
+        cidr:
+          type: string
+        name:
+          type: string
+        vlan:
+          type: ["integer", "null"]
+        description:
+          type: [string, 'null']
+        gateway:
+          type: [string, 'null']
+        usedCount:
+          type: integer
+        totalCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    SubnetInput:
+      type: object
+      required: [cidr, name]
+      properties:
+        cidr:
+          type: string
+        name:
+          type: string
+        vlan:
+          type: integer
+        description:
+          type: string
+        gateway:
+          type: string
+    SubnetUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        vlan:
+          type: integer
+        description:
+          type: string
+        gateway:
+          type: string
+    IpAddress:
+      type: object
+      required: [id, address, status, subnetId, createdAt]
+      properties:
+        id:
+          type: string
+        address:
+          type: string
+        status:
+          type: string
+          enum: [available, assigned, reserved, deprecated]
+        subnetId:
+          type: string
+        hostname:
+          type: [string, 'null']
+        deviceId:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    IpAddressInput:
+      type: object
+      required: [address, status, subnetId]
+      properties:
+        address:
+          type: string
+        status:
+          type: string
+          enum: [available, assigned, reserved, deprecated]
+        subnetId:
+          type: string
+        hostname:
+          type: string
+        deviceId:
+          type: string
+        description:
+          type: string
+    IpAddressUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [available, assigned, reserved, deprecated]
+        hostname:
+          type: string
+        deviceId:
+          type: string
+        description:
+          type: string
+
+    # Tickets
+    Ticket:
+      type: object
+      required: [id, title, description, status, priority, createdBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [critical, high, medium, low]
+        assignedTo:
+          type: [string, 'null']
+        assignedToName:
+          type: [string, 'null']
+        createdBy:
+          type: string
+        createdByName:
+          type: [string, 'null']
+        deviceId:
+          type: [string, 'null']
+        deviceName:
+          type: [string, 'null']
+        slaDeadline:
+          type: [string, 'null']
+          format: date-time
+        resolvedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    TicketInput:
+      type: object
+      required: [title, description, priority]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [critical, high, medium, low]
+        assignedTo:
+          type: string
+        deviceId:
+          type: string
+    TicketUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        priority:
+          type: string
+          enum: [critical, high, medium, low]
+        assignedTo:
+          type: string
+
+    # Assets
+    Asset:
+      type: object
+      required: [id, name, category, vendor, model, serialNumber, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [router, switch, firewall, server, storage, accessPoint, ups, other]
+        vendor:
+          type: string
+        model:
+          type: string
+        serialNumber:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, maintenance, disposed]
+        location:
+          type: [string, 'null']
+        rack:
+          type: [string, 'null']
+        purchaseDate:
+          type: [string, 'null']
+          format: date
+        warrantyExpiry:
+          type: [string, 'null']
+          format: date
+        cost:
+          type: ["number", "null"]
+        supplier:
+          type: [string, 'null']
+        invoiceNumber:
+          type: [string, 'null']
+        endOfLife:
+          type: [string, 'null']
+          format: date
+        endOfSupport:
+          type: [string, 'null']
+          format: date
+        notes:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AssetInput:
+      type: object
+      required: [name, category, vendor, model, serialNumber]
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum: [router, switch, firewall, server, storage, accessPoint, ups, other]
+        vendor:
+          type: string
+        model:
+          type: string
+        serialNumber:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, maintenance, disposed]
+        location:
+          type: string
+        rack:
+          type: string
+        purchaseDate:
+          type: string
+          format: date
+        warrantyExpiry:
+          type: string
+          format: date
+        cost:
+          type: number
+        supplier:
+          type: string
+        invoiceNumber:
+          type: string
+        endOfLife:
+          type: string
+          format: date
+        endOfSupport:
+          type: string
+          format: date
+        notes:
+          type: string
+    AssetUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum: [router, switch, firewall, server, storage, accessPoint, ups, other]
+        vendor:
+          type: string
+        model:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, maintenance, disposed]
+        location:
+          type: string
+        rack:
+          type: string
+        warrantyExpiry:
+          type: string
+          format: date
+        notes:
+          type: string
+
+    # SSH Sessions
+    SshSession:
+      type: object
+      required: [id, deviceId, deviceName, deviceIp, userId, status, startedAt]
+      properties:
+        id:
+          type: string
+        deviceId:
+          type: string
+        deviceName:
+          type: string
+        deviceIp:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [active, closed, error]
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        port:
+          type: integer
+    SshSessionInput:
+      type: object
+      required: [deviceId, port]
+      properties:
+        deviceId:
+          type: string
+        port:
+          type: integer
+
+    # Users
+    UserRecord:
+      type: object
+      required: [id, email, role, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        role:
+          type: string
+          enum: [super_admin, admin, network_engineer, security_engineer, viewer]
+        isActive:
+          type: boolean
+        lastLogin:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    UserUpdate:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [super_admin, admin, network_engineer, security_engineer, viewer]
+        isActive:
+          type: boolean
+
+    # Profile
+    UserProfile:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        role:
+          type: string
+        aboutMe:
+          type: [string, 'null']
+        skills:
+          type: array
+          items:
+            type: string
+        phone:
+          type: [string, 'null']
+        department:
+          type: [string, 'null']
+    UserProfileUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        aboutMe:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        phone:
+          type: string
+        department:
+          type: string
+
+    # Settings
+    PlatformSettings:
+      type: object
+      required: [theme, notificationsEnabled, emailAlerts, slackEnabled, telegramEnabled, sessionTimeout, maxLoginAttempts, updatedAt]
+      properties:
+        theme:
+          type: string
+          enum: [dark, light, system]
+        notificationsEnabled:
+          type: boolean
+        emailAlerts:
+          type: boolean
+        slackEnabled:
+          type: boolean
+        telegramEnabled:
+          type: boolean
+        slackWebhook:
+          type: [string, 'null']
+        telegramToken:
+          type: [string, 'null']
+        sessionTimeout:
+          type: integer
+        maxLoginAttempts:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    PlatformSettingsUpdate:
+      type: object
+      properties:
+        theme:
+          type: string
+          enum: [dark, light, system]
+        notificationsEnabled:
+          type: boolean
+        emailAlerts:
+          type: boolean
+        slackEnabled:
+          type: boolean
+        telegramEnabled:
+          type: boolean
+        slackWebhook:
+          type: string
+        telegramToken:
+          type: string
+        sessionTimeout:
+          type: integer
+        maxLoginAttempts:
+          type: integer
+
+    # Reports
+    PerformanceReport:
+      type: object
+      required: [period, dataPoints, summary]
+      properties:
+        period:
+          type: string
+        dataPoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/PerformancePoint"
+        summary:
+          $ref: "#/components/schemas/PerformanceSummary"
+    PerformancePoint:
+      type: object
+      required: [time, cpuAvg, ramAvg, networkIn, networkOut, alertCount]
+      properties:
+        time:
+          type: string
+        cpuAvg:
+          type: number
+        ramAvg:
+          type: number
+        networkIn:
+          type: number
+        networkOut:
+          type: number
+        alertCount:
+          type: integer
+    PerformanceSummary:
+      type: object
+      required: [avgCpu, avgRam, totalTraffic, totalAlerts, availability]
+      properties:
+        avgCpu:
+          type: number
+        avgRam:
+          type: number
+        totalTraffic:
+          type: number
+        totalAlerts:
+          type: integer
+        availability:
+          type: number
+    ReportSummary:
+      type: object
+      required: [totalDevices, totalAlerts, resolvedAlerts, openTickets, closedTickets, avgHealthScore, availability, mttr]
+      properties:
+        totalDevices:
+          type: integer
+        totalAlerts:
+          type: integer
+        resolvedAlerts:
+          type: integer
+        openTickets:
+          type: integer
+        closedTickets:
+          type: integer
+        avgHealthScore:
+          type: number
+        availability:
+          type: number
+        mttr:
+          type: number

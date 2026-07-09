@@ -1,0 +1,285 @@
+Build a production-ready SaaS web application called "Ali Network Center (ANC)".
+
+This is not a simple demo project. It should be built as a scalable, enterprise-grade Network Operations Center (NOC) and Security Operations Center (SOC) platform that I will continue developing for years.
+
+The entire source code must be clean, modular, well-structured, maintainable, and easy to extend. Every component should follow best practices and avoid duplicated code.
+
+Use:
+
+- Next.js (latest App Router)
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- PostgreSQL
+- Prisma ORM
+- NextAuth/Auth.js
+- React Query
+- Zod Validation
+
+Architecture Requirements:
+
+- Feature-based folder structure
+- Reusable components
+- Modular services
+- API routes separated properly
+- Clean naming conventions
+- Scalable architecture
+- Enterprise coding standards
+
+Create GitHub-ready production code.
+
+-------------------------------------
+
+AUTHENTICATION
+
+Build a secure authentication system including:
+
+- Login
+- Register
+- Forgot Password
+- Reset Password
+- Email Verification
+- Session Management
+- Remember Me
+- Role Based Access Control (RBAC)
+
+Roles:
+
+- Super Admin
+- Administrator
+- Network Engineer
+- Security Engineer
+- Viewer
+
+-------------------------------------
+
+DESIGN
+
+Dark Theme by default.
+
+Design style:
+
+Cisco DNA Center
+Grafana
+Cloudflare Dashboard
+Modern Apple UI
+
+The interface should feel premium, minimal, professional, and fast.
+
+Use blue, dark gray, black, and white colors.
+
+Responsive on desktop, tablet and mobile.
+
+-------------------------------------
+
+DASHBOARD
+
+Create an enterprise dashboard including:
+
+- Devices Online
+- Devices Offline
+- Active Alerts
+- CPU Usage
+- RAM Usage
+- Network Traffic
+- Recent Logs
+- Security Events
+- Active Users
+
+Beautiful charts and cards.
+
+-------------------------------------
+
+SIDEBAR
+
+Create a professional sidebar with:
+
+Dashboard
+
+Devices
+
+Network Monitoring
+
+Security Center
+
+Alerts
+
+Logs
+
+SSH Manager
+
+Terminal
+
+Inventory
+
+Reports
+
+Automation
+
+API
+
+Settings
+
+Profile
+
+-------------------------------------
+
+DEVICE MANAGEMENT
+
+Create a complete device management module.
+
+Each device should include:
+
+Hostname
+
+IP Address
+
+MAC Address
+
+Vendor
+
+Model
+
+Serial Number
+
+Operating System
+
+Firmware Version
+
+Location
+
+Rack
+
+Status
+
+Notes
+
+Support:
+
+Cisco
+
+Fortinet
+
+Palo Alto
+
+Juniper
+
+MikroTik
+
+Linux Servers
+
+Windows Servers
+
+VMware
+
+Hyper-V
+
+-------------------------------------
+
+LOGGING
+
+Create an Audit Log system.
+
+Every action should be recorded.
+
+Examples:
+
+User Login
+
+Device Created
+
+Device Updated
+
+Device Deleted
+
+Settings Changed
+
+Password Changed
+
+SSH Connected
+
+API Access
+
+-------------------------------------
+
+SECURITY
+
+Prepare the project for enterprise security.
+
+Include:
+
+Helmet
+
+Rate Limiting
+
+Input Validation
+
+CSRF Protection
+
+XSS Protection
+
+SQL Injection Protection
+
+Security Headers
+
+Secure Cookies
+
+Password Hashing
+
+Environment Variables
+
+Error Handling
+
+-------------------------------------
+
+PROFILE
+
+Create a beautiful profile page.
+
+Leave a placeholder where I can upload my own profile photo later.
+
+Display:
+
+Profile Photo
+
+Name
+
+Role
+
+Email
+
+About Me
+
+Skills
+
+-------------------------------------
+
+SETTINGS
+
+Create Settings pages for:
+
+Theme
+
+Notifications
+
+Users
+
+Roles
+
+API Keys
+
+General Settings
+
+-------------------------------------
+
+IMPORTANT
+
+Generate production-quality code.
+
+Do not generate fake placeholder logic.
+
+Keep the project modular because many new modules will be added later.
+
+Do not overcomplicate the first version.
+
+Focus on creating a strong foundation for future expansion.
